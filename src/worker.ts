@@ -1,17 +1,10 @@
 import { Hono } from 'hono'
-import { D1Database } from 'hono/d1'
 
 const app = new Hono()
 
-// Health check endpoint
+const htmlPage = "<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>SMART PAS - Interactive Digital Assessment</title>\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <style>\n        body { background: #0a0a0f; color: #e8e8ec; font-family: system-ui, sans-serif; }\n    </style>\n</head>\n<body class=\"p-8\">\n    <div class=\"max-w-4xl mx-auto\">\n        <h1 class=\"text-4xl font-bold mb-4 text-emerald-400\">SMART PAS</h1>\n        <p class=\"text-xl mb-6 text-zinc-400\">Sistem Penilaian Akhir Semester Interaktif (PID)</p>\n        <div class=\"p-6 bg-zinc-900 border border-zinc-800 rounded-xl mb-6\">\n            <h2 class=\"text-2xl font-semibold mb-4\">Dashboard Guru</h2>\n            <button onclick=\"startExam()\" class=\"px-6 py-3 bg-emerald-500 text-zinc-950 font-bold rounded-lg hover:bg-emerald-400\">Mulai Ujian</button>\n        </div>\n        <div id=\"examPanel\" class=\"hidden p-6 bg-zinc-900 border border-zinc-800 rounded-xl\">\n            <div class=\"text-4xl font-mono text-emerald-400 mb-4\" id=\"timer\">01:00</div>\n            <h3 class=\"text-xl mb-2\" id=\"questionTitle\">Soal 1: Berapakah hasil dari 2 + 2?</h3>\n            <div class=\"space-y-2 mt-4\">\n                <label class=\"block p-3 bg-zinc-800 rounded cursor-pointer hover:bg-zinc-700\"><input type=\"radio\" name=\"opt\" class=\"mr-2\"> A. 3</label>\n                <label class=\"block p-3 bg-zinc-800 rounded cursor-pointer hover:bg-zinc-700\"><input type=\"radio\" name=\"opt\" class=\"mr-2\"> B. 4</label>\n                <label class=\"block p-3 bg-zinc-800 rounded cursor-pointer hover:bg-zinc-700\"><input type=\"radio\" name=\"opt\" class=\"mr-2\"> C. 5</label>\n            </div>\n            <button onclick=\"nextQuestion()\" class=\"mt-6 px-6 py-2 bg-emerald-600 text-white rounded\">Berikutnya</button>\n        </div>\n    </div>\n    <script>\n        let timeLeft = 60;\n        let timerId = null;\n        function startExam() {\n            document.getElementById('examPanel').classList.remove('hidden');\n            timerId = setInterval(() => {\n                timeLeft--;\n                document.getElementById('timer').textContent = `00:${timeLeft < 10 ? '0' : ''}${timeLeft}`;\n                if(timeLeft <= 0) {\n                    clearInterval(timerId);\n                    alert('Waktu habis!');\n                }\n            }, 1000);\n        }\n        function nextQuestion() {\n            alert('Soal berikutnya!');\n        }\n    </script>\n</body>\n</html>\n"
+
+app.get('/', (c) => c.html(htmlPage))
 app.get('/api/health', (c) => c.json({ message: 'SMART PAS API Running' }))
-
-// Serve the main page
-app.get('/', (c) => {
-  return c.file('./public/index.html')
-})
-
-// Serve other static assets
-app.get('/assets/*', (c) => c.file('./public/$1'))
 
 export default app
