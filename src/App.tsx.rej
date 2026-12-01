@@ -1,0 +1,10 @@
+--- src/App.tsx
++++ src/App.tsx
+@@ -1,7 +1,6 @@
+ import React, { useState, useEffect, useRef } from 'react'
+-import {ReactComponent as Logo } from '/assets/logo.svg'
+ import {Loader, XMark, Check, Play, Pause, Timer, Cog, Trash, Plus, Minus, Clock, Info, Lightbulb, Clipboard} from 'lucide-react'
+ 
+ export default function App() {
+ 
+ 

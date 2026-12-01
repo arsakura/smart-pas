@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground: #1e293b;
+  --background: #f8fafc;
+}
+
+@layer base {
+  body {
+    @apply antialiased;
+  }
+}

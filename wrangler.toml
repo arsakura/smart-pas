@@ -1,0 +1,15 @@
+name = "smart-pas"
+main = "src/worker.ts"
+compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat", "modules"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "smart-pas-db"
+database_id = ""
+
+[env.production]
+compatibility_flags = ["nodejs_compat", "modules"]
+
+[env.dev]
+port = 8787
