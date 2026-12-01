@@ -1,49 +1,155 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SMART PAS - Interactive Digital Assessment</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background: #0a0a0f; color: #e8e8ec; font-family: system-ui, sans-serif; }
+        :root {
+            --background: #0a0a0f;
+            --foreground: #e8e8ec;
+            --accent: #00d4aa;
+            --border: #2a2a3a;
+            --card: #14141f;
+        }
+        body { background: var(--background); color: var(--foreground); font-family: system-ui, sans-serif; }
+        .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body class="p-8">
     <div class="max-w-4xl mx-auto">
-        <h1 class="text-4xl font-bold mb-4 text-emerald-400">SMART PAS</h1>
+        <h1 class="text-4xl font-bold mb-2 text-emerald-400">SMART PAS</h1>
         <p class="text-xl mb-6 text-zinc-400">Sistem Penilaian Akhir Semester Interaktif (PID)</p>
-        <div class="p-6 bg-zinc-900 border border-zinc-800 rounded-xl mb-6">
+        
+        <!-- Dashboard Guru -->
+        <div id="dashboard" class="panel p-6 mb-6">
             <h2 class="text-2xl font-semibold mb-4">Dashboard Guru</h2>
-            <button onclick="startExam()" class="px-6 py-3 bg-emerald-500 text-zinc-950 font-bold rounded-lg hover:bg-emerald-400">Mulai Ujian</button>
+            <button onclick="startExam()" class="px-6 py-3 bg-emerald-500 text-zinc-950 font-bold rounded-lg hover:bg-emerald-400 cursor-pointer">Mulai Ujian</button>
         </div>
-        <div id="examPanel" class="hidden p-6 bg-zinc-900 border border-zinc-800 rounded-xl">
-            <div class="text-4xl font-mono text-emerald-400 mb-4" id="timer">01:00</div>
-            <h3 class="text-xl mb-2" id="questionTitle">Soal 1: Berapakah hasil dari 2 + 2?</h3>
-            <div class="space-y-2 mt-4">
-                <label class="block p-3 bg-zinc-800 rounded cursor-pointer hover:bg-zinc-700"><input type="radio" name="opt" class="mr-2"> A. 3</label>
-                <label class="block p-3 bg-zinc-800 rounded cursor-pointer hover:bg-zinc-700"><input type="radio" name="opt" class="mr-2"> B. 4</label>
-                <label class="block p-3 bg-zinc-800 rounded cursor-pointer hover:bg-zinc-700"><input type="radio" name="opt" class="mr-2"> C. 5</label>
+
+        <!-- Panel Ujian -->
+        <div id="examPanel" class="panel p-6 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <div class="text-xl font-bold text-emerald-400">Soal <span id="currentNum">1</span> dari <span id="totalNum">5</span></div>
+                <div class="text-3xl font-mono text-amber-400" id="timer">01:00</div>
             </div>
-            <button onclick="nextQuestion()" class="mt-6 px-6 py-2 bg-emerald-600 text-white rounded">Berikutnya</button>
+
+            <div class="p-6 bg-zinc-900 border border-zinc-800 rounded-xl mb-6">
+                <h3 class="text-xl mb-4" id="questionText">Loading soal...</h3>
+                <div class="space-y-3" id="optionsContainer">
+                    <!-- Options injected dynamically -->
+                </div>
+            </div>
+
+            <div class="flex justify-between">
+                <button onclick="prevQuestion()" id="prevBtn" class="px-6 py-2 bg-zinc-800 text-white rounded hover:bg-zinc-700 disabled:opacity-50" disabled>Sebelumnya</button>
+                <button onclick="nextQuestion()" id="nextBtn" class="px-6 py-2 bg-emerald-600 text-white rounded font-bold hover:bg-emerald-500">Berikutnya</button>
+            </div>
+        </div>
+
+        <!-- Panel Hasil -->
+        <div id="resultPanel" class="panel p-6 hidden text-center">
+            <h2 class="text-3xl font-bold mb-4 text-emerald-400">Ujian Selesai!</h2>
+            <p class="text-xl text-zinc-300 mb-6">Terima kasih telah mengikuti Penilaian Akhir Semester.</p>
+            <button onclick="location.reload()" class="px-6 py-3 bg-emerald-500 text-zinc-950 font-bold rounded-lg">Kembali ke Beranda</button>
         </div>
     </div>
+
     <script>
+        const questions = [
+            {
+                text: "Soal 1: Berapakah hasil dari 12 x 12?",
+                options: ["120", "144", "154", "134"],
+                answer: 1
+            },
+            {
+                text: "Soal 2: Apa ibukota negara Indonesia?",
+                options: ["Bandung", "Surabaya", "Jakarta", "Medan"],
+                answer: 2
+            },
+            {
+                text: "Soal 3: Rumus luas lingkaran dengan jari-jari r adalah...",
+                options: ["2 * pi * r", "pi * r^2", "4/3 * pi * r^3", "s * s"],
+                answer: 1
+            },
+            {
+                text: "Soal 4: Planet terdekat dengan matahari adalah...",
+                options: ["Venus", "Mars", "Merkurius", "Bumi"],
+                answer: 2
+            },
+            {
+                text: "Soal 5: Siapakah penemu mesin lampu pijar?",
+                options: ["Nikola Tesla", "Albert Einstein", "Thomas Alva Edison", "Alexander Graham Bell"],
+                answer: 2
+            }
+        ];
+
+        let currentIndex = 0;
         let timeLeft = 60;
         let timerId = null;
+
         function startExam() {
+            document.getElementById('dashboard').classList.add('hidden');
             document.getElementById('examPanel').classList.remove('hidden');
+            document.getElementById('totalNum').textContent = questions.length;
+            loadQuestion();
+            startTimer();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentIndex];
+            document.getElementById('currentNum').textContent = currentIndex + 1;
+            document.getElementById('questionText').textContent = q.text;
+            
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                container.innerHTML += `
+                    <label class="block p-4 bg-zinc-800/50 border border-zinc-700/50 rounded-lg cursor-pointer hover:bg-zinc-800 transition">
+                        <input type="radio" name="examOption" value="${idx}" class="mr-3"> ${String.fromCharCode(65 + idx)}. ${opt}
+                    </label>
+                `;
+            });
+
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            document.getElementById('nextBtn').textContent = currentIndex === questions.length - 1 ? 'Selesai' : 'Berikutnya';
+        }
+
+        function startTimer() {
+            timeLeft = 60;
+            if(timerId) clearInterval(timerId);
             timerId = setInterval(() => {
                 timeLeft--;
                 document.getElementById('timer').textContent = `00:${timeLeft < 10 ? '0' : ''}${timeLeft}`;
                 if(timeLeft <= 0) {
                     clearInterval(timerId);
-                    alert('Waktu habis!');
+                    nextQuestion();
                 }
             }, 1000);
         }
+
+        function prevQuestion() {
+            if(currentIndex > 0) {
+                currentIndex--;
+                loadQuestion();
+                startTimer();
+            }
+        }
+
         function nextQuestion() {
-            alert('Soal berikutnya!');
+            if(currentIndex < questions.length - 1) {
+                currentIndex++;
+                loadQuestion();
+                startTimer();
+            } else {
+                clearInterval(timerId);
+                document.getElementById('examPanel').classList.add('hidden');
+                document.getElementById('resultPanel').classList.remove('hidden');
+            }
         }
     </script>
 </body>
