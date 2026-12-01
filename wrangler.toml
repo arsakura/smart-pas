@@ -7,4 +7,4 @@ account_id = "c581bff1c76b1ff3c29f62fc1f79dfd5"
 [[d1_databases]]
 binding = "DB"
 database_name = "smart-pas-db"
-database_id = "smart-pas-db-id"
+database_id = "aa0a392b-830a-48cb-a79c-4f4169a77d52"
