@@ -1,7 +1,7 @@
 name = "smart-pas"
 main = "src/worker.ts"
 compatibility_date = "2025-06-01"
-compatibility_flags = ["nodejs_compat", "modules"]
+compatibility_flags = ["nodejs_compat"]
 account_id = "c581bff1c76b1ff3c29f62fc1f79dfd5"
 
 [[d1_databases]]
