@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART PAS - Interactive Digital Assessment System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/lucide-react@0.293.0/dist/lucide-web.js" rel="stylesheet">
+    <style>
+        :root {
+            --background: #0a0a0f;
+            --foreground: #e8e8ec;
+            --muted-foreground: #71717a;
+            --accent: #00d4aa;
+            --border: #2a2a3a;
+            --card: #14141f;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: Inter, system-ui, sans-serif;
+            background: var(--background);
+            color: var(--foreground);
+            margin: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--foreground);
+            transition: all 0.2s;
+            margin: 0.25rem;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #0a0a0f;
+            border-color: var(--accent);
+        }
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+        .timer {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--accent);
+            margin: 1rem 0;
+        }
+        .status-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .warning { background: #fef3c7; color: #92400e; }
+        .critical { background: #fecaca; color: #b91c1c; }
+        .question-card {
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            min-height: 180px;
+        }
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            font-size: 14px;
+        }
+        .indicators {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        @media (max-width: 640px) {
+            .container { padding: 1rem; }
+            .timer { font-size: 36px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="mb-6">
+            <h1 class="text-3xl font-bold tracking-tight">SMART PAS</h1>
+            <p class="text-lg text-muted-foreground">Sistem Penilaian Akhir Semester Interaktif</p>
+        </header>
+        <main id="app">
+            <!-- Exam Selection Screen -->
+            <section id="examScreen" class="panel mb-6 hidden">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <button class="btn btn-primary w-full md:w-auto" onclick="startSampleExam()">Uji Coba: Matematika X Ganjil</button>
+                    <button class="btn btn-secondary w-full md:w-auto" onclick="loadCustomExam()">Muat Ujian Kustom</button>
+                </div>
+            </section>
+            <!-- Exam Dashboard -->
+            <section id="examDashboard" class="panel mb-6 hidden">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3 mb-4">
+                    <div>
+                        <div class="text-xl font-semibold" id="displaySchool"></div>
+                        <div class="text-sm text-muted-foreground">Sekolah</div>
+                    </div>
+                    <div>
+                        <div class="text-xl font-semibold" id="displaySubject"></div>
+                        <div class="text-sm text-muted-foreground">Mata Pelajaran</div>
+                    </div>
+                    <div>
+                        <div class="text-xl font-semibold" id="displayGrade"></div>
+                        <div class="text-sm text-muted-foreground">Kelas</div>
+                    </div>
+                </div>
+                <div class="indicators">
+                    <span class="status-badge warning" id="badgeStatus">Sedang Berlangsung</span>
+                    <span class="text-sm text-muted-foreground">Waktu total: <span id="totalTime">60</span> menit</span>
+                </span>
+                </div>
+            </div>
+            <div class="mb-4">
+                <div class="timer" id="countdown">00:00</div>
+            </div>
+            <!-- Question Screen -->
+            <section id="questionScreen" class="panel hidden">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div class="question-card">
+                        <div class="mb-4">
+                            <p class="text-lg font-medium" id="questionNumber">1</p>
+                            <p class="text-muted-foreground text-sm">dari <span id="totalQuestions">0</span></p>
+                        </div>
+                        <div id="questionText" class="break-words whitespace-pre-wrap"></div>
+                    </div>
+                    <div class="indicators">
+                        <span class="status-badge" id="questionStatus">Soal Aktif</span>
+                    </div>
+                </div>
+                <div class="nav-area">
+                    <button class="btn btn-secondary w-48 prev-question" disabled>&larr; Sebelumnya</button>
+                    <button class="btn btn-primary w-60 next-question" onclick="answerQuestionAndNext()">Berikutnya &rarr;</button>
+                </div>
+            </section>
+            <!-- Result Screen -->
+            <section id="resultScreen" class="panel hidden">
+                <div class="text-center">
+                    <div class="text-6xl font-bold" id="scoreValue">0</div>
+                    <div class="text-xl text-muted-foreground">dari <span id="totalScore">0</span> soal</div>
+                    <button class="btn btn-primary w-full" onclick="restartExam">Ujian Lagi</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State
+        let examState = null;
+
+        // Mock exam data - di production ini dari API D1
+        const mockExams = [
+            {
+                id: 1,
+                name: "Ujian Matematika",
+                subject: "Matematika",
+                grade: "X",
+                semester: "Ganjil",
+                totalQuestions: 5,
+                timePerQuestion: 60
+            },
+            {
+                id: 2,
+                name: "Ujian Bahasa Indonesia",
+                subject: "Bahasa Indonesia",
+                grade: "XI",
+                semester: "Ganjil",
+                totalQuestions: 4,
+                timePerQuestion: 45
+            },
+            {
+                id: 3,
+                name: "Ujian IPA",
+                subject: "IPA",
+                grade: "X",
+                semester: "Ganjil",
+                totalQuestions: 6,
+                timePerQuestion: 50
+            }
+        ];
+
+        // Fungtion start sample exam
+        function startSampleExam() {
+            examState = {
+                ...mockExams[0],
+                currentIndex: 0,
+                answers: new Array(mockExams[0].totalQuestions).fill(null)
+            };
+            showScreen('questionScreen');
+            showScreen('examDashboard');
+            document.getElementById('displaySchool').textContent = 'SMA Negeri 1';
+            document.getElementById('displaySubject').textContent = examState.subject;
+            document.getElementById('displayGrade').textContent = examState.grade;
+            document.getElementById('totalQuestions').textContent = examState.totalQuestions;
+            startQuestionTimer();
+            loadQuestion();
+        }
+
+        // Load custom exam
+        function loadCustomExam() {
+            examState = {
+                ...mockExams[1],
+                currentIndex: 0,
+                answers: new Array(mockExams[1].totalQuestions).fill(null)
+            };
+            showScreen('questionScreen');
+            showScreen('examDashboard');
+            document.getElementById('displaySchool').textContent = 'SMA Negeri 2';
+            document.getElementById('displaySubject').textContent = examState.subject;
+            document.getElementById('displayGrade').textContent = examState.grade;
+            document.getElementById('totalQuestions').textContent = examState.totalQuestions;
+            startQuestionTimer();
+            loadQuestion();
+        }
+
+        // Show/hide screen
+        function showScreen(screenId) {
+            const screens = ['examScreen', 'examDashboard', 'questionScreen', 'resultScreen'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // Load question to DOM
+        function loadQuestion() {
+            if (!examState) return;
+            const q = examState.currentIndex;
+            const total = examState.totalQuestions;
+            document.getElementById('questionNumber').textContent = q + 1;
+            document.getElementById('totalQuestions').textContent = total;
+
+            const questions = [
+                'Soal 1: Untuk rumus kuadratnya adalah...',
+                'Soal 2: Luas lingkaran dengan jari-jari 7 cm adalah...',
+                'Soal 3: Volume kerucut tinggi 10 cm dan jari-dasar 5 cm adalah...',
+                'Soal 4: Persamaan garis singgung kerucut adalah...'
+            ][q] || `Soal ${q + 1}`;
+
+            document.getElementById('questionText').innerHTML = `
+                <p><strong>${questions}</strong></p>
+                <p class="mt-2 text-sm text-muted-foreground">Waktu tersisa untuk soal ini: <span id="qTimer">60</span> detik</p>
+            `;
+
+            // Start sub-timer for this question (60 detik default)
+            let qTime = examState.timePerQuestion;
+            const qTimerEl = document.getElementById('qTimer');
+            const qTimerInterval = setInterval(() => {
+                qTime--;
+                qTimerEl.textContent = qTime;
+                if (qTime <= 10) {
+                    qTimerEl.classList.add('critical');
+                    qTimerEl.classList.remove('warning');
+                }
+                if (qTime <= 0) {
+                    clearInterval(qTimerInterval);
+                    answerQuestionAndNext();
+                }
+            }, 1000);
+
+        }
+
+        // Previous question
+        function prevQuestion() {
+            if (examState.currentIndex > 0) {
+                examState.currentIndex--;
+                loadQuestion();
+            }
+        }
+
+        // Next question / answer function
+        function answerQuestionAndNext() {
+            if (!examState) return;
+            const q = examState.currentIndex;
+            // Simpan jawaban (mock)
+            examState.answers[q] = 'jawaban-' + q;
+            examState.currentIndex++;
+            if (examState.currentIndex >= examState.totalQuestions) {
+                showScreen('resultScreen');
+                document.getElementById('scoreValue').textContent = examState.answers.filter(a => a).length;
+                document.getElementById('totalScore').textContent = examState.totalQuestions;
+            } else {
+                loadQuestion();
+            }
+        }
+
+        // Start countdown timer total
+        function startQuestionTimer() {
+            if (!examState) return;
+            let totalTime = examState.totalQuestions * examState.timePerQuestion;
+            const countdownEl = document.getElementById('countdown');
+            countdownEl.textContent = `${Math.floor(totalTime / 60)}:${(totalTime % 60).toString().padStart(2, '0')}`;
+
+            const totalInterval = setInterval(() => {
+                totalTime--;
+                const min = Math.floor(totalTime / 60);
+                const sec = (totalTime % 60).toString().padStart(2, '0');
+                countdownEl.textContent = `${min}:${sec}`;
+
+                // Warning visual
+                if (totalTime <= 30 && totalTime > 20) {
+                    countdownEl.style.color = 'var(--accent)';
+                }
+                if (totalTime <= 20 && totalTime > 10) {
+                    countdownEl.style.color = 'var(--muted-foreground)';
+                }
+                if (totalTime <= 10) {
+                    countdownEl.style.color = 'var(--critical)';
+                    countdownEl.style.textShadow = '0 0 10px var(--critical)';
+                }
+                if (totalTime <= 0) {
+                    clearInterval(totalInterval);
+                    answerQuestionAndNext();
+                }
+            }, 1000);
+        }
+
+        // Navigation buttons
+        const prevBtn = document.querySelector('.prev-question');
+        const nextBtn = document.querySelector('.next-question');
+        if (prevBtn) {
+            prevBtn.addEventListener('click', prevQuestion);
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', answerQuestionAndNext);
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            showScreen('examScreen');
+        });
+    </script>
+</body>
+</html>
