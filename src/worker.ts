@@ -302,7 +302,7 @@ const htmlPage = `<!DOCTYPE html>
             document.getElementById('loginModal').classList.add('hidden');
             document.getElementById('mainApp').classList.remove('hidden');
             const badge = document.getElementById('userRoleBadge');
-            badge.textContent = `Login sebagai: ${currentUser.username} (${currentUser.role.toUpperCase()})`;
+            badge.textContent = 'Login sebagai: ' + currentUser.username + ' (' + currentUser.role.toUpperCase() + ')';
 
             if (currentUser.role === 'admin') {
                 document.getElementById('adminView').classList.remove('hidden');
@@ -354,7 +354,7 @@ const htmlPage = `<!DOCTYPE html>
             if (timer) clearInterval(timer);
             timer = setInterval(() => {
                 timeLeft--;
-                document.getElementById('timer').textContent = `00:${timeLeft < 10 ? '0' : ''}${timeLeft}`;
+                document.getElementById('timer').textContent = '00:' + (timeLeft < 10 ? '0' : '') + timeLeft;
                 if (timeLeft <= 0) {
                     clearInterval(timer);
                     nextQuestion();
@@ -385,7 +385,7 @@ const htmlPage = `<!DOCTYPE html>
                 document.getElementById('examBox').classList.add('hidden');
                 document.getElementById('examResult').classList.remove('hidden');
                 const final = Math.round(score);
-                document.getElementById('finalScore').textContent = `Nilai: ${final}`;
+                document.getElementById('finalScore').textContent = 'Nilai: ' + final;
 
                 fetch('/api/record-result', {
                     method: 'POST',
@@ -530,7 +530,7 @@ app.post('/api/students', (c) => {
     const newStudent = {
         id: students.length + 1,
         name: name || 'Siswa Baru',
-        username: username || `user_${students.length + 1}`,
+        username: username || 'user_' + (students.length + 1),
         class: cls || 'X Umum',
         status: 'Belum',
         score: '-'
