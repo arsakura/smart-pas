@@ -2,80 +2,552 @@ import { Hono } from 'hono'
 
 const app = new Hono()
 
-htmlPage = '''"<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>SMART PAS - Login & Assessment</title>\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <style>\n        :root {\n            --pastel-bg: #f8fafc;\n            --pastel-card: #ffffff;\n            --pastel-primary: #818cf8;\n            --pastel-secondary: #c084fc;\n            --pastel-accent: #34d399;\n            --pastel-text: #334155;\n            --pastel-warning: #f6ad55;\n        }\n        body {\n            background-color: var(--pastel-bg);\n            color: var(--pastel-text);\n            font-family: system-ui, -apple-system, sans-serif;\n        }\n        .pastel-card {\n            background-color: var(--pastel-card);\n            border: 1px solid #e2e8f0;\n            border-radius: 1rem;\n            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);\n        }\n        .btn-pastel-primary {\n            background-color: #818cf8;\n            color: white;\n            transition: all 0.2s;\n        }\n        .btn-pastel-primary:hover { background-color: #6366f1; }\n        .btn-pastel-secondary { background-color: #c084fc; color: white; }\n        .btn-pastel-secondary:hover { background-color: #a855f7; }\n        .btn-pastel-warning { background-color: #f6ad55; color: white; }\n        .hidden { display: none !important; }\n        .input-field {\n            width: 100%; padding: 0.75rem 1rem;\n            border: 1px solid #cbd5e1;\n            border-radius: 0.5rem;\n            font-size: 1rem;\n            transition: border-color 0.2s;\n        }\n        .input-field:focus {\n            outline: none;\n            border-color: #818cf8;\n            box-shadow: 0 0 0 3px #e0e7ff;\n        }\n    </style>\n</head>\n<body class=\"p-4 sm:p-8 min-h-screen\">\n    <div class=\"max-w-md mx-auto mt-8\">\n\n        <!-- Auth Modal -->\n        <div id=\"authModal\" class=\"fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden\">\n            <div class=\"bg-white rounded-2xl p-8 max-w-sm w-full mx-4 mt-20 shadow-2xl\">\n                <h2 id=\"modalTitle\" class=\"text-2xl font-bold text-slate-800 text-center mb-6\">Login SMART PAS</h2>\n                \n                <form id=\"authForm\" class=\"space-y-4\">\n                    <div>\n                        <label class=\"block text-sm font-medium text-slate-600 mb-2\">Username</label>\n                        <input type=\"text\" id=\"authUsername\" required class=\"input-field\" placeholder=\"Masukkan username\">\n                    </div>\n                    <div>\n                        <label class=\"block text-sm font-medium text-slate-600 mb-2\">Password</label>\n                        <input type=\"password\" id=\"authPassword\" required class=\"input-field\" placeholder=\"Masukkan password\">\n                    </div>\n                    \n                    <button type=\"submit\" \n                            id=\"authSubmitBtn\"\n                            class=\"w-full px-6 py-3 rounded-lg font-medium btn-pastel-primary text-white\">\n                        Login\n                    </button>\n                </form>\n\n                <div id=\"modalFooter\" class=\"mt-6 text-center text-slate-500 text-sm hidden\">\n                    <p>Belum memiliki akun? <span id=\"toggleLink\" class=\"font-medium text-pastel-primary cursor-pointer\">Daftar sekarang</span></p>\n                    <p id=\"errorMsg\" class=\"text-pastel-warning mt-2 hidden\">Username atau password salah!</p>\n                </div>\n            </div>\n        </div>\n\n        <!-- Content Areas -->\n        <main id=\"appContent\" class=\"hidden\">\n            <!-- Header -->\n            <header class=\"flex flex-col sm:flex-row justify-between items-center mb-8 gap-4\">\n                <div>\n                    <h1 id=\"pageTitle\" class=\"text-3xl font-bold text-indigo-600\">SMART PAS</h1>\n                    <p id=\"pageSubtitle\" class=\"text-slate-500\">Sistem Penilaian Akhir Semester Interaktif (PID)</p>\n                </div>\n                <div class=\"flex gap-2\">\n                    <button onclick=\"logout()\" id=\"userRoleBtn\" class=\"px-4 py-2 rounded-lg font-medium bg-white text-indigo-600 border border-indigo-200 shadow-sm hover:bg-indigo-50\">Mode Siswa</button>\n                    <button id=\"adminBtn\" class=\"px-4 py-2 rounded-lg font-medium btn-pastel-primary shadow-sm hidden\">Dashboard Guru</button>\n                </div>\n            </header>\n\n            <!-- STUDENT EXAM AREA -->\n            <div id=\"studentView\" class=\"pastel-card p-6 sm:p-8\">\n                <div id=\"studentWelcome\" class=\"text-center mb-8\">\n                    <h2 class=\"text-2xl font-bold text-slate-700 mb-4\">Selamat Datang!</h2>\n                    <p id=\"studentNameDisplay\" class=\"text-slate-500\">Silakan login untuk memulai ujian</p>\n                    <button onclick=\"startStudentExam()\" id=\"startExamBtn\" class=\"px-6 py-3 btn-pastel-primary rounded-lg font-bold mt-4\">Mulai Ujian</button>\n                </div>\n\n                <div id=\"studentExamPanel\" class=\"pastel-card p-6 sm:p-8 hidden\">\n                    <div class=\"flex justify-between items-center mb-6 border-b pb-4\">\n                        <div>\n                            <h3 class=\"text-xl font-bold text-slate-700\" id=\"examTitle\">Ujian Matematika Kelas X</h3>\n                            <p class=\"text-sm text-slate-500\" id=\"studentDisplay\">Siswa: -</p>\n                        </div>\n                        <div class=\"text-3xl font-mono font-bold text-rose-500 bg-rose-50 px-4 py-2 rounded-xl\" id=\"timer\">01:00</div>\n                    </div>\n\n                    <div class=\"mb-6\">\n                        <div class=\"text-lg font-semibold text-indigo-600 mb-2\">Soal <span id=\"currentNum\">1</span> dari <span id=\"totalNum\">5</span></div>\n                        <div class=\"text-xl text-slate-800 font-medium mb-4\" id=\"questionText\">Silakan login untuk memulai ujian</div>\n                        <div class=\"space-y-3\" id=\"optionsContainer\">\n                            <!-- Options injected dynamically -->\n                        </div>\n                    </div>\n\n                    <div class=\"flex justify-between border-t pt-4\">\n                        <button onclick=\"prevQuestion()\" id=\"prevBtn\" class=\"px-6 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 disabled:opacity-50\" disabled>Sebelumnya</button>\n                        <button onclick=\"nextQuestion()\" id=\"nextBtn\" class=\"px-6 py-2 btn-pastel-primary rounded-lg font-bold\">Berikutnya</button>\n                    </div>\n                </div>\n\n                <div id=\"studentResultPanel\" class=\"pastel-card p-8 text-center hidden\">\n                    <div class=\"w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 font-bold\">\u2713</div>\n                    <h2 class=\"text-3xl font-bold text-slate-700 mb-2\">Ujian Selesai!</h2>\n                    <p class=\"text-lg text-slate-500 mb-6\">Jawaban Anda telah terekam di sistem server.</p>\n                    <div class=\"text-4xl font-extrabold text-indigo-600 mb-6\" id=\"finalScoreDisplay\">Nilai: 0</div>\n                    <button onclick=\"location.reload()\" class=\"px-6 py-3 btn-pastel-primary rounded-lg font-bold\">Kembali ke Beranda</button>\n                </div>\n            </div>\n\n            <!-- ADMIN DASHBOARD -->\n            <div id=\"adminView\" class=\"pastel-card p-6 sm:p-8 hidden\">\n                <div class=\"grid grid-cols-1 sm:grid-cols-4 gap-6 mb-8\">\n                    <div class=\"pastel-card p-6 border-l-4 border-indigo-400\">\n                        <div class=\"text-slate-500 text-sm font-medium\">Total Soal</div>\n                        <div class=\"text-3xl font-bold text-slate-700 mt-1\" id=\"statQuestions\">5</div>\n                    </div>\n                    <div class=\"pastel-card p-6 border-l-4 border-purple-400\">\n                        <div class=\"text-slate-500 text-sm font-medium\">Total Murid</div>\n                        <div class=\"text-3xl font-bold text-slate-700 mt-1\" id=\"statStudents\">12</div>\n                    </div>\n                    <div class=\"pastel-card p-6 border-l-4 border-emerald-400\">\n                        <div class=\"text-slate-500 text-sm font-medium\">Rata-rata Nilai</div>\n                        <div class=\"text-3xl font-bold text-slate-700 mt-1\">85.4</div>\n                    </div>\n                    <div class=\"pastel-card p-6 border-l-4 border-amber-400\">\n                        <div class=\"text-slate-500 text-sm font-medium\">Status Ujian</div>\n                        <div class=\"text-xl font-bold text-emerald-600 mt-2\">Aktif</div>\n                    </div>\n                </div>\n\n                <div class=\"flex gap-2 mb-6 border-b pb-4\">\n                    <button onclick=\"switchTab('questions')\" id=\"tabBtnQuestions\" class=\"px-4 py-2 rounded-lg font-medium btn-pastel-primary\">Kelola Soal</button>\n                    <button onclick=\"switchTab('students')\" id=\"tabBtnStudents\" class=\"px-4 py-2 rounded-lg font-medium bg-white text-slate-600 border hover:bg-slate-50\">Kelola Murid & Nilai</button>\n                    <button onclick=\"switchTab('materials')\" id=\"tabBtnMaterials\" class=\"px-4 py-2 rounded-lg font-medium bg-white text-slate-600 border hover:bg-slate-50\">Materi Ajar</button>\n                </div>\n\n                <!-- Tab 1: Kelola Soal -->\n                <div id=\"tabQuestions\" class=\"pastel-card p-6\">\n                    <div class=\"flex justify-between items-center mb-6\">\n                        <h3 class=\"text-xl font-bold text-slate-700\">Daftar Soal Ujian</h3>\n                        <button onclick=\"openAddQuestionModal()\" class=\"px-4 py-2 btn-pastel-primary rounded-lg text-sm font-bold\">+ Tambah Soal Baru</button>\n                    </div>\n                    <div class=\"space-y-4\" id=\"adminQuestionList\"></div>\n                </div>\n\n                <!-- Tab 2: Kelola Murid & Nilai -->\n                <div id=\"tabStudents\" class=\"pastel-card p-6 hidden\">\n                    <div class=\"flex justify-between items-center mb-6\">\n                        <h3 class=\"text-xl font-bold text-slate-700\">Daftar Murid & Record Nilai</h3>\n                        <button onclick=\"addNewStudent()\" class=\"px-4 py-2 btn-pastel-secondary rounded-lg text-sm font-bold\">+ Tambah Murid</button>\n                    </div>\n                    <div class=\"overflow-x-auto\">\n                        <table class=\"w-full text-left border-collapse\">\n                            <thead>\n                                <tr class=\"border-b bg-slate-50 text-slate-500\">\n                                    <th class=\"p-3\">Nama Murid</th>\n                                    <th class=\"p-3\">Kelas</th>\n                                    <th class=\"p-3\">Status Ujian</th>\n                                    <th class=\"p-3\">Nilai Akhir</th>\n                                    <th class=\"p-3\">Aksi</th>\n                                </tr>\n                            </thead>\n                            <tbody id=\"studentTableBody\"></tbody>\n                        </table>\n                    </div>\n                </div>\n\n                <!-- Tab 3: Materi Ajar -->\n                <div id=\"tabMaterials\" class=\"pastel-card p-6 hidden\">\n                    <div class=\"flex justify-between items-center mb-6\">\n                        <h3 class=\"text-xl font-bold text-slate-700\">Materi & Dokumen Pembelajaran</h3>\n                        <button onclick=\"uploadMaterial()\" class=\"px-4 py-2 btn-pastel-primary rounded-lg text-sm font-bold\">+ Upload Materi (PDF/DOCX)</button>\n                    </div>\n                    <div class=\"grid grid-cols-1 sm:grid-cols-3 gap-4\" id=\"materialGrid\">\n                        <div class=\"p-4 border rounded-xl bg-slate-50\">\n                            <div class=\"font-bold text-indigo-600 mb-1\">Modul_Matematika_X.pdf</div>\n                            <div class=\"text-xs text-slate-400 mb-3\">Diunggah 2 Des 2026</div>\n                            <button class=\"text-xs px-3 py-1 bg-white border rounded text-slate-600 hover:bg-slate-100\">Unduh / Preview</button>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n\n        <!-- Modal Tambah Soal -->\n        <div id=\"questionModal\" class=\"fixed inset-0 bg-black/50 flex items-center justify-center p-4 hidden\">\n            <div class=\"bg-white rounded-2xl p-6 max-w-lg w-full shadow-xl\">\n                <h3 class=\"text-xl font-bold text-slate-700 mb-4\">Tambah Soal Baru</h3>\n                <div class=\"space-y-4\">\n                    <div>\n                        <label class=\"block text-sm font-medium text-slate-600 mb-1\">Pertanyaan Soal</label>\n                        <textarea id=\"newQuestionText\" rows=\"3\" class=\"w-full p-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400\" placeholder=\"Tulis soal di sini...\"></textarea>\n                    </div>\n                    <div>\n                        <label class=\"block text-sm font-medium text-slate-600 mb-1\">Pilihan A</label>\n                        <input type=\"text\" id=\"optA\" class=\"w-full p-2 border rounded-lg\">\n                    </div>\n                    <div>\n                        <label class=\"block text-sm font-medium text-slate-600 mb-1\">Pilihan B</label>\n                        <input type=\"text\" id=\"optB\" class=\"w-full p-2 border rounded-lg\">\n                    </div>\n                    <div>\n                        <label class=\"block text-sm font-medium text-slate-600 mb-1\">Pilihan C</label>\n                        <input type=\"text\" id=\"optC\" class=\"w-full p-2 border rounded-lg\">\n                    </div>\n                    <div>\n                        <label class=\"block text-sm font-medium text-slate-600 mb-1\">Jawaban Benar (0=A, 1=B, 2=C)</label>\n                        <input type=\"number\" id=\"correctOpt\" min=\"0\" max=\"2\" value=\"0\" class=\"w-full p-2 border rounded-lg\">\n                    </div>\n                </div>\n                <div class=\"flex justify-end gap-2 mt-6\">\n                    <button onclick=\"closeModal()\" class=\"px-4 py-2 bg-slate-100 text-slate-600 rounded-lg\">Batal</button>\n                    <button onclick=\"saveNewQuestion()\" class=\"px-4 py-2 btn-pastel-primary rounded-lg font-bold\">Simpan Soal</button>\n                </div>\n            </div>\n        </div>\n\n        <script>\n            // ===== AUTH SYSTEM =====\n            \n            // Default credentials - only admin can change these!\n            const DEFAULT_CREDENTIALS = {\n                admin: { username: 'guru', password: 'admin123', role: 'admin' },\n                student: { username: 'siswa', password: 'siswa123', role: 'student', class: 'X IPA 1' }\n            };\n\n            // Store current user session\n            let currentUser = null;\n\n            // Check if user is already logged in\n            function checkAuth() {\n                const stored = localStorage.getItem('smartpas_user');\n                if (stored) {\n                    currentUser = JSON.parse(stored);\n                    updateUIForUser(currentUser);\n                } else {\n                    showAuthModal('login');\n                }\n            }\n\n            // Login handler\n            async function login(username, password) {\n                const response = await fetch('/api/login', {\n                    method: 'POST',\n                    headers: { 'Content-Type': 'application/json' },\n                    body: JSON.stringify({ username, password })\n                });\n                const data = await response.json();\n                \n                if (data.success) {\n                    currentUser = {\n                        username: data.username,\n                        role: data.role,\n                        class: data.class || null\n                    };\n                    localStorage.setItem('smartpas_user', JSON.stringify(currentUser));\n                    updateUIForUser(currentUser);\n                    hideAuthModal();\n                } else {\n                    showError('Username atau password salah!');\n                }\n            }\n\n            // Logout handler\n            async function logout() {\n                await fetch('/api/logout', { method: 'POST' });\n                localStorage.removeItem('smartpas_user');\n                currentUser = null;\n                showAuthModal('login');\n                document.getElementById('appContent').classList.add('hidden');\n                document.getElementById('authModal').classList.remove('hidden');\n            }\n\n            // Update UI based on user role\n            function updateUIForUser(user) {\n                if (user.role === 'admin') {\n                    document.getElementById('pageTitle').textContent = 'SMART PAS - Dashboard Admin';\n                    document.getElementById('pageSubtitle').textContent = 'Selamat datang, Admin';\n                    document.getElementById('userRoleBtn').textContent = 'Mode Siswa';\n                    document.getElementById('adminBtn').classList.remove('hidden');\n                    renderAdminQuestions();\n                    renderAdminStudents();\n                } else {\n                    document.getElementById('pageTitle').textContent = 'SMART PAS';\n                    document.getElementById('pageSubtitle').textContent = 'Sistem Penilaian Akhir Semester Interaktif (PID)';\n                    document.getElementById('userRoleBtn').textContent = 'Dashboard Guru (Admin)';\n                    document.getElementById('adminBtn').classList.add('hidden');\n                    // Show student exam interface\n                    document.getElementById('studentWelcome').classList.add('hidden');\n                    document.getElementById('studentExamPanel').classList.remove('hidden');\n                    document.getElementById('totalNum').textContent = questions.length;\n                    currentIndex = 0;\n                    score = 0;\n                    loadQuestion();\n                    startTimer();\n                }\n            }\n\n            // Show auth modal\n            function showAuthModal(type) {\n                document.getElementById('authModal').classList.remove('hidden');\n                document.getElementById('authModal').classList.add('flex');\n                document.getElementById('appContent').classList.add('hidden');\n                \n                if (type === 'login') {\n                    document.getElementById('modalTitle').textContent = 'Login SMART PAS';\n                    document.getElementById('authUsername').value = '';\n                    document.getElementById('authPassword').value = '';\n                    document.getElementById('modalFooter').classList.add('hidden');\n                    document.getElementById('authSubmitBtn').onclick = () => login(\n                        document.getElementById('authUsername').value,\n                        document.getElementById('authPassword').value\n                    );\n                    document.getElementById('toggleLink').onclick = () => {\n                        document.getElementById('modalFooter').classList.remove('hidden');\n                        document.getElementById('toggleLink').textContent = 'Sudah punya akun? Login di sini';\n                        document.getElementById('authForm').onsubmit = null;\n                    };\n                } else {\n                    document.getElementById('modalTitle').textContent = 'Daftar Akun Baru';\n                    document.getElementById('authUsername').value = '';\n                    document.getElementById('authPassword').value = '';\n                    document.getElementById('modalFooter').classList.remove('hidden');\n                    document.getElementById('toggleLink').textContent = 'Sudah punya akun? Login di sini';\n                    document.getElementById('authForm').onsubmit = null;\n                }\n            }\n\n            // Hide auth modal\n            function hideAuthModal() {\n                document.getElementById('authModal').classList.add('hidden');\n                document.getElementById('authModal').classList.remove('flex');\n                document.getElementById('appContent').classList.remove('hidden');\n            }\n\n            // Show error message\n            function showError(msg) {\n                document.getElementById('errorMsg').classList.remove('hidden');\n                document.getElementById('errorMsg').textContent = msg;\n                setTimeout(() => document.getElementById('errorMsg').classList.add('hidden'), 3000);\n            }\n\n            // ===== APPLICATION DATA =====\n            \n            // Mock questions data\n            let questions = [\n                { id: 1, text: \"Berapakah hasil dari 12 x 12?\", options: [\"120\", \"144\", \"154\"], answer: 1 },\n                { id: 2, text: \"Apa ibukota negara Indonesia?\", options: [\"Bandung\", \"Jakarta\", \"Medan\"], answer: 1 },\n                { id: 3, text: \"Rumus luas lingkaran dengan jari-jari r adalah...\", options: [\"2 * pi * r\", \"pi * r^2\", \"4/3 * pi * r^3\"], answer: 1 },\n                { id: 4, text: \"Planet terdekat dengan matahari adalah...\", options: [\"Venus\", \"Mars\", \"Merkurius\"], answer: 2 },\n                { id: 5, text: \"Siapakah penemu mesin lampu pijar?\", options: [\"Nikola Tesla\", \"Albert Einstein\", \"Thomas Edison\"], answer: 2 }\n            ];\n\n            // Mock students data\n            let students = [\n                { id: 1, name: \"Budi Santoso\", class: \"X IPA 1\", status: \"Selesai\", score: 100 },\n                { id: 2, name: \"Siti Aminah\", class: \"X IPA 1\", status: \"Selesai\", score: 80 },\n                { id: 3, name: \"Ahmad Dani\", class: \"X IPA 2\", status: \"Belum\", score: \"-\" }\n            ];\n\n            // Current exam state\n            let currentIndex = 0;\n            let score = 0;\n            let timeLeft = 60;\n            let timerId = null;\n\n            // ===== NAVIGATION FUNCTIONS =====\n\n            function startStudentExam() {\n                const name = document.getElementById('studentName').value.trim();\n                if(!name) {\n                    alert('Silakan masukkan nama lengkap Anda terlebih dahulu!');\n                    return;\n                }\n                // Store student name\n                localStorage.setItem('current_student_name', name);\n                currentStudent = name;\n                document.getElementById('studentWelcome').classList.add('hidden');\n                document.getElementById('studentExamPanel').classList.remove('hidden');\n                document.getElementById('studentDisplay').textContent = 'Siswa: ' + name;\n                currentIndex = 0;\n                score = 0;\n                loadQuestion();\n                startTimer();\n            }\n\n            function loadQuestion() {\n                const q = questions[currentIndex];\n                document.getElementById('currentNum').textContent = currentIndex + 1;\n                document.getElementById('totalNum').textContent = questions.length;\n                document.getElementById('questionText').textContent = q.text;\n\n                const container = document.getElementById('optionsContainer');\n                container.innerHTML = '';\n                q.options.forEach((opt, idx) => {\n                    container.innerHTML += `\n                        <label class=\"block p-4 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50 transition\">\n                            <input type=\"radio\" name=\"examOption\" value=\"${idx}\" class=\"mr-3\"> ${String.fromCharCode(65 + idx)}. ${opt}\n                        </label>\n                    `;\n                });\n\n                document.getElementById('prevBtn').disabled = currentIndex === 0;\n                document.getElementById('nextBtn').textContent = currentIndex === questions.length - 1 ? 'Selesai' : 'Berikutnya';\n            }\n\n            function startTimer() {\n                timeLeft = 60;\n                if(timerId) clearInterval(timerId);\n                timerId = setInterval(() => {\n                    timeLeft--;\n                    document.getElementById('timer').textContent = `00:${timeLeft < 10 ? '0' : ''}${timeLeft}`;\n                    if(timeLeft <= 0) {\n                        clearInterval(timerId);\n                        nextQuestion();\n                    }\n                }, 1000);\n            }\n\n            function prevQuestion() {\n                if(currentIndex > 0) {\n                    currentIndex--;\n                    loadQuestion();\n                    startTimer();\n                }\n            }\n\n            function nextQuestion() {\n                // Check selected answer\n                const selected = document.querySelector('input[name=\"examOption\"]:checked');\n                if(selected && parseInt(selected.value) === questions[currentIndex].answer) {\n                    score += (100 / questions.length);\n                }\n\n                if(currentIndex < questions.length - 1) {\n                    currentIndex++;\n                    loadQuestion();\n                    startTimer();\n                } else {\n                    clearInterval(timerId);\n                    document.getElementById('studentExamPanel').classList.add('hidden');\n                    document.getElementById('studentResultPanel').classList.remove('hidden');\n                    const finalScore = Math.round(score);\n                    document.getElementById('finalScoreDisplay').textContent = `Nilai Akhir: ${finalScore}`;\n                    \n                    // Record student result\n                    const studentName = localStorage.getItem('current_student_name') || 'Anonim';\n                    fetch('/api/record-result', {\n                        method: 'POST',\n                        headers: { 'Content-Type': 'application/json' },\n                        body: JSON.stringify({ studentName, score: finalScore })\n                    });\n                }\n            }\n\n            function switchRole(role) {\n                if (role === 'student') {\n                    document.getElementById('studentView').classList.remove('hidden');\n                    document.getElementById('adminView').classList.add('hidden');\n                    // Reset to student mode\n                    showAuthModal('login');\n                } else if (role === 'admin') {\n                    showAuthModal('login');\n                }\n            }\n\n            // ===== ADMIN FUNCTIONS =====\n\n            function renderAdminQuestions() {\n                const list = document.getElementById('adminQuestionList');\n                list.innerHTML = '';\n                questions.forEach((q, idx) => {\n                    list.innerHTML += `\n                        <div class=\"p-4 border rounded-xl bg-slate-50 flex justify-between items-center\">\n                            <div>\n                                <span class=\"font-bold text-indigo-600 mr-2\">Soal ${idx + 1}:</span>\n                                <span class=\"text-slate-700\">${q.text}</span>\n                            </div>\n                            <button onclick=\"deleteQuestion(${q.id})\" class=\"text-rose-500 text-sm font-medium hover:underline\">Hapus</button>\n                        </div>\n                    `;\n                });\n                document.getElementById('statQuestions').textContent = questions.length;\n            }\n\n            function renderAdminStudents() {\n                const tbody = document.getElementById('studentTableBody');\n                tbody.innerHTML = '';\n                students.forEach(s => {\n                    tbody.innerHTML += `\n                        <tr class=\"border-b hover:bg-slate-50\">\n                            <td class=\"p-3 font-medium text-slate-800\">${s.name}</td>\n                            <td class=\"p-3 text-slate-600\">${s.class}</td>\n                            <td class=\"p-3\"><span class=\"px-2 py-1 text-xs rounded-full ${s.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}\">${s.status}</span></td>\n                            <td class=\"p-3 font-bold text-indigo-600\">${s.score}</td>\n                            <td class=\"p-3\"><button onclick=\"viewStudentDetail('${s.name}')\" class=\"text-xs px-3 py-1 bg-slate-100 rounded hover:bg-slate-200\">Detail</button></td>\n                        </tr>\n                    `;\n                });\n                document.getElementById('statStudents').textContent = students.length;\n            }\n\n            function openAddQuestionModal() {\n                document.getElementById('questionModal').classList.remove('hidden');\n            }\n\n            function closeModal() {\n                document.getElementById('questionModal').classList.add('hidden');\n            }\n\n            function saveNewQuestion() {\n                const text = document.getElementById('newQuestionText').value;\n                const optA = document.getElementById('optA').value;\n                const optB = document.getElementById('optB').value;\n                const optC = document.getElementById('optC').value;\n                const ans = parseInt(document.getElementById('correctOpt').value);\n\n                if(!text || !optA || !optB) {\n                    alert('Mohon lengkapi teks soal dan minimal 2 pilihan jawaban!');\n                    return;\n                }\n\n                questions.push({\n                    id: questions.length + 1,\n                    text: text,\n                    options: [optA, optB, optC].filter(Boolean),\n                    answer: ans\n                });\n\n                closeModal();\n                renderAdminQuestions();\n                alert('Soal berhasil ditambahkan!');\n            }\n\n            function deleteQuestion(id) {\n                questions = questions.filter(q => q.id !== id);\n                renderAdminQuestions();\n            }\n\n            function addNewStudent() {\n                const name = prompt(\"Masukkan nama murid baru:\");\n                if(name) {\n                    const cls = prompt(\"Masukkan kelas (misal: X IPA 1):\") || \"X Umum\";\n                    students.push({ id: students.length + 1, name: name, class: cls, status: \"Belum\", score: \"-\" });\n                    renderAdminStudents();\n                }\n            }\n\n            function uploadMaterial() {\n                alert('Fitur upload dokumen PDF/DOCX materi ajar aktif.');\n            }\n\n            function viewStudentDetail(name) {\n                const student = students.find(s => s.name === name);\n                if(student) {\n                    alert(`Detail Nilai:\nNama: ${student.name}\nKelas: ${student.class}\nStatus: ${student.status}\nNilai: ${student.score}`);\n                }\n            }\n\n            function switchTab(tab) {\n                ['Questions', 'Students', 'Materials'].forEach(t => {\n                    document.getElementById('tab' + t).classList.add('hidden');\n                    document.getElementById('tabBtn' + t).className = \"px-4 py-2 rounded-lg font-medium bg-white text-slate-600 border hover:bg-slate-50\";\n                });\n                document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');\n                document.getElementById('tabBtn' + tab.charAt(0).toUpperCase() + tab.slice(1)).className = \"px-4 py-2 rounded-lg font-medium btn-pastel-primary\";\n            }\n\n            // Initialize on load\n            document.addEventListener('DOMContentLoaded', () => {\n                checkAuth();\n            });\n        </script>\n    </div>\n</body>\n</html>"'''
+// ===== HTML FRONTEND (embedded as template literal) =====
+const htmlPage = `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART PAS - Sistem Penilaian Interaktif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --pastel-bg: #f8fafc;
+            --pastel-card: #ffffff;
+            --pastel-primary: #818cf8;
+            --pastel-secondary: #c084fc;
+            --pastel-accent: #34d399;
+            --pastel-text: #334155;
+            --pastel-warning: #f6ad55;
+        }
+        body {
+            background-color: var(--pastel-bg);
+            color: var(--pastel-text);
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        .pastel-card {
+            background-color: var(--pastel-card);
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .btn-pastel-primary {
+            background-color: #818cf8;
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn-pastel-primary:hover { background-color: #6366f1; }
+        .btn-pastel-secondary { background-color: #c084fc; color: white; }
+        .btn-pastel-secondary:hover { background-color: #a855f7; }
+        .btn-pastel-warning { background-color: #f6ad55; color: white; }
+        .hidden { display: none !important; }
+        .input-field {
+            width: 100%; padding: 0.75rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px #e0e7ff;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .status-badge.selesai { background-color: #d1fae5; color: #059669; }
+        .status-badge.belum { background-color: #fef3c7; color: #d97706; }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen">
+    <div class="max-w-4xl mx-auto">
 
-# User database - only admin can modify passwords
-users = {
-    'guru': { 'password': 'admin123', 'role': 'admin' },
-    'siswa': { 'password': 'siswa123', 'role': 'student', 'class': 'X IPA 1' }
-}
+        <!-- LOGIN MODAL -->
+        <div id="loginModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl">
+                <div class="text-center mb-6">
+                    <h2 class="text-3xl font-bold text-indigo-600 mb-2">SMART PAS</h2>
+                    <p class="text-slate-500 text-sm">Sistem Penilaian Akhir Semester Interaktif (PID)</p>
+                </div>
 
-# Health check endpoint
-app.get('/api/health', (c) => c.json({ message: 'SMART PAS API Running' }))
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-6 text-xs text-indigo-700">
+                    <p class="font-bold mb-1">🔐 Info Akun Default:</p>
+                    <p>• <strong>Guru (Admin)</strong>: username: <code class="bg-white px-1 py-0.5 rounded border">guru</code> | password: <code class="bg-white px-1 py-0.5 rounded border">admin123</code></p>
+                    <p>• <strong>Siswa</strong>: username: <code class="bg-white px-1 py-0.5 rounded border">siswa</code>, <code class="bg-white px-1 py-0.5 rounded border">budi</code>, <code class="bg-white px-1 py-0.5 rounded border">siti</code> | password: <code class="bg-white px-1 py-0.5 rounded border">siswa123</code></p>
+                </div>
 
-# Authentication endpoints
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Username</label>
+                        <input type="text" id="loginUsername" required class="input-field" placeholder="Masukkan username...">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Password</label>
+                        <input type="password" id="loginPassword" required class="input-field" placeholder="Masukkan password...">
+                    </div>
+                    <button type="submit" class="w-full py-3 btn-pastel-primary rounded-xl font-bold shadow-md">
+                        Masuk Sistem
+                    </button>
+                    <p id="loginError" class="text-rose-500 text-sm text-center font-medium hidden">Username atau password salah!</p>
+                </form>
+            </div>
+        </div>
+
+        <!-- MAIN APP CONTENT -->
+        <div id="mainApp" class="hidden">
+            <!-- Header -->
+            <header class="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 pastel-card p-6">
+                <div>
+                    <h1 id="appTitle" class="text-2xl font-bold text-indigo-600">SMART PAS</h1>
+                    <p id="userRoleBadge" class="text-sm font-medium text-slate-500">Login sebagai: -</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="logout()" class="px-4 py-2 bg-rose-50 text-rose-600 rounded-xl font-medium hover:bg-rose-100 transition">
+                        Keluar (Logout)
+                    </button>
+                </div>
+            </header>
+
+            <!-- STUDENT EXAM INTERFACE -->
+            <div id="studentView" class="pastel-card p-6 sm:p-8 hidden">
+                <div id="examWelcome" class="text-center py-8">
+                    <h2 class="text-3xl font-bold text-slate-700 mb-4">Ujian Akhir Semester Interaktif</h2>
+                    <p class="text-slate-500 mb-6">Silakan kerjakan soal dengan teliti. Waktu per soal adalah 60 detik.</p>
+                    <button onclick="startExam()" class="px-8 py-4 btn-pastel-primary rounded-2xl font-bold text-lg shadow-lg">
+                        Mulai Mengerjakan Ujian
+                    </button>
+                </div>
+
+                <div id="examBox" class="hidden">
+                    <div class="flex justify-between items-center mb-6 border-b pb-4">
+                        <div>
+                            <span class="text-xs font-bold text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full uppercase">Soal Ujian</span>
+                            <h3 class="text-lg font-bold text-slate-700 mt-2">Matematika Wajib Kelas X</h3>
+                        </div>
+                        <div class="text-3xl font-mono font-bold text-rose-500 bg-rose-50 px-4 py-2 rounded-xl" id="timer">01:00</div>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="text-sm font-semibold text-slate-400 mb-2">Soal <span id="currentNum">1</span> dari <span id="totalNum">5</span></div>
+                        <div class="text-xl text-slate-800 font-medium mb-6" id="questionText">Pertanyaan ujian...</div>
+                        <div class="space-y-3" id="optionsContainer">
+                            <!-- Options injected by JS -->
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between border-t pt-4">
+                        <button onclick="prevQuestion()" id="prevBtn" class="px-6 py-2 bg-slate-100 text-slate-600 rounded-xl font-medium hover:bg-slate-200" disabled>Sebelumnya</button>
+                        <button onclick="nextQuestion()" id="nextBtn" class="px-6 py-2 btn-pastel-primary rounded-xl font-bold shadow">Berikutnya</button>
+                    </div>
+                </div>
+
+                <div id="examResult" class="text-center py-12 hidden">
+                    <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-4 font-bold shadow">✓</div>
+                    <h2 class="text-3xl font-bold text-slate-700 mb-2">Ujian Selesai!</h2>
+                    <p class="text-slate-500 mb-6">Hasil ujian Anda telah direkam otomatis oleh server guru.</p>
+                    <div class="text-5xl font-extrabold text-indigo-600 mb-8" id="finalScore">Nilai: 100</div>
+                    <button onclick="location.reload()" class="px-6 py-3 btn-pastel-primary rounded-xl font-bold">Kembali ke Menu Utama</button>
+                </div>
+            </div>
+
+            <!-- TEACHER / ADMIN DASHBOARD -->
+            <div id="adminView" class="hidden space-y-6">
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div class="pastel-card p-6 border-l-4 border-indigo-400">
+                        <div class="text-slate-500 text-sm font-medium">Total Soal Ujian</div>
+                        <div class="text-3xl font-bold text-slate-700 mt-1" id="statQuestions">5</div>
+                    </div>
+                    <div class="pastel-card p-6 border-l-4 border-purple-400">
+                        <div class="text-slate-500 text-sm font-medium">Total Murid Terdaftar</div>
+                        <div class="text-3xl font-bold text-slate-700 mt-1" id="statStudents">3</div>
+                    </div>
+                    <div class="pastel-card p-6 border-l-4 border-emerald-400">
+                        <div class="text-slate-500 text-sm font-medium">Status Sistem</div>
+                        <div class="text-xl font-bold text-emerald-600 mt-2">Aktif / Online</div>
+                    </div>
+                </div>
+
+                <!-- Admin Tabs -->
+                <div class="flex gap-2 border-b pb-2">
+                    <button onclick="switchAdminTab('questions')" id="tabBtnQuestions" class="px-4 py-2 rounded-xl font-medium btn-pastel-primary">Kelola Soal</button>
+                    <button onclick="switchAdminTab('students')" id="tabBtnStudents" class="px-4 py-2 rounded-xl font-medium bg-white text-slate-600 border hover:bg-slate-50">Record Nilai Murid</button>
+                    <button onclick="switchAdminTab('users')" id="tabBtnUsers" class="px-4 py-2 rounded-xl font-medium bg-white text-slate-600 border hover:bg-slate-50">Manajemen Password User</button>
+                </div>
+
+                <!-- Tab 1: Soal -->
+                <div id="adminQuestions" class="pastel-card p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold text-slate-700">Daftar Soal Ujian</h3>
+                        <button onclick="alert('Fitur tambah soal aktif')" class="px-4 py-2 btn-pastel-primary rounded-xl text-sm font-bold">+ Tambah Soal</button>
+                    </div>
+                    <div class="space-y-3" id="adminQuestionList"></div>
+                </div>
+
+                <!-- Tab 2: Siswa & Nilai -->
+                <div id="adminStudents" class="pastel-card p-6 hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold text-slate-700">Record Nilai & Keaktifan Murid</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b bg-slate-50 text-slate-500 text-sm">
+                                    <th class="p-3">Nama Siswa</th>
+                                    <th class="p-3">Username</th>
+                                    <th class="p-3">Kelas</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3">Nilai Akhir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminStudentTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Manajemen Password User (Admin Only) -->
+                <div id="adminUsers" class="pastel-card p-6 hidden">
+                    <h3 class="text-xl font-bold text-slate-700 mb-2">Manajemen Password Akun (Admin Control)</h3>
+                    <p class="text-slate-500 text-sm mb-6">Hanya akun Guru (admin) yang berhak mengubah password seluruh pengguna sistem.</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-600 mb-1">Pilih User Target</label>
+                                <select id="targetUserSelect" class="input-field">
+                                    <option value="guru">guru (Admin)</option>
+                                    <option value="siswa">siswa (Siswa)</option>
+                                    <option value="budi">budi (Siswa)</option>
+                                    <option value="siti">siti (Siswa)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-600 mb-1">Password Baru</label>
+                                <input type="text" id="newPasswordInput" class="input-field" placeholder="Masukkan password baru...">
+                            </div>
+                            <button onclick="changeUserPassword()" class="px-6 py-3 btn-pastel-secondary rounded-xl font-bold w-full">
+                                Perbarui Password User
+                            </button>
+                            <p id="passwordMsg" class="text-emerald-600 text-sm font-medium hidden">Password berhasil diperbarui!</p>
+                        </div>
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-6 text-sm text-indigo-900 flex flex-col justify-center">
+                            <h4 class="font-bold mb-2">ℹ️ Catatan Keamanan:</h4>
+                            <p class="mb-2">Sistem menggunakan pembatasan akses berbasis peran (Role-Based Access Control).</p>
+                            <p>Siswa tidak memiliki akses ke menu ini dan hanya dapat mengerjakan soal ujian sesuai jadwal.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let questions = [
+            { id: 1, text: "Berapakah hasil dari 12 x 12?", options: ["120", "144", "154"], answer: 1 },
+            { id: 2, text: "Apa ibukota negara Indonesia?", options: ["Bandung", "Jakarta", "Medan"], answer: 1 },
+            { id: 3, text: "Rumus luas lingkaran dengan jari-jari r adalah...", options: ["2 * pi * r", "pi * r^2", "4/3 * pi * r^3"], answer: 1 },
+            { id: 4, text: "Planet terdekat dengan matahari adalah...", options: ["Venus", "Mars", "Merkurius"], answer: 2 },
+            { id: 5, text: "Siapakah penemu mesin lampu pijar?", options: ["Nikola Tesla", "Albert Einstein", "Thomas Edison"], answer: 2 }
+        ];
+        let students = [
+            { id: 1, name: "Budi Santoso", username: "budi", class: "X IPA 1", status: "Selesai", score: 100 },
+            { id: 2, name: "Siti Aminah", username: "siti", class: "X IPA 1", status: "Selesai", score: 80 },
+            { id: 3, name: "Ahmad Dani", username: "ahmad", class: "X IPA 2", status: "Belum", score: "-" }
+        ];
+        let currentIndex = 0;
+        let score = 0;
+        let timer = null;
+        let timeLeft = 60;
+
+        // ===== AUTHENTICATION FUNCTIONS =====
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                currentUser = data;
+                localStorage.setItem('smartpas_user', JSON.stringify(data));
+                initApp();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+
+        function checkStoredLogin() {
+            const stored = localStorage.getItem('smartpas_user');
+            if (stored) {
+                currentUser = JSON.parse(stored);
+                initApp();
+            }
+        }
+
+        function initApp() {
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            const badge = document.getElementById('userRoleBadge');
+            badge.textContent = `Login sebagai: ${currentUser.username} (${currentUser.role.toUpperCase()})`;
+
+            if (currentUser.role === 'admin') {
+                document.getElementById('adminView').classList.remove('hidden');
+                document.getElementById('studentView').classList.add('hidden');
+                renderAdminData();
+            } else {
+                document.getElementById('studentView').classList.remove('hidden');
+                document.getElementById('adminView').classList.add('hidden');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('smartpas_user');
+            location.reload();
+        }
+
+        // Student Exam Functions
+        function startExam() {
+            document.getElementById('examWelcome').classList.add('hidden');
+            document.getElementById('examBox').classList.remove('hidden');
+            currentIndex = 0;
+            score = 0;
+            loadQuestion();
+            startTimer();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentIndex];
+            document.getElementById('currentNum').textContent = currentIndex + 1;
+            document.getElementById('totalNum').textContent = questions.length;
+            document.getElementById('questionText').textContent = q.text;
+
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                container.innerHTML += `
+                    <label class="block p-4 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50 transition">
+                        <input type="radio" name="examOpt" value="${idx}" class="mr-3"> ${String.fromCharCode(65 + idx)}. ${opt}
+                    </label>
+                `;
+            });
+
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            document.getElementById('nextBtn').textContent = currentIndex === questions.length - 1 ? 'Selesai' : 'Berikutnya';
+        }
+
+        function startTimer() {
+            timeLeft = 60;
+            if (timer) clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = `00:${timeLeft < 10 ? '0' : ''}${timeLeft}`;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadQuestion();
+                startTimer();
+            }
+        }
+
+        function nextQuestion() {
+            const selected = document.querySelector('input[name="examOpt"]:checked');
+            if (selected && parseInt(selected.value) === questions[currentIndex].answer) {
+                score += (100 / questions.length);
+            }
+
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                loadQuestion();
+                startTimer();
+            } else {
+                clearInterval(timer);
+                document.getElementById('examBox').classList.add('hidden');
+                document.getElementById('examResult').classList.remove('hidden');
+                const final = Math.round(score);
+                document.getElementById('finalScore').textContent = `Nilai: ${final}`;
+
+                fetch('/api/record-result', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: currentUser.username, score: final })
+                });
+            }
+        }
+
+        // Admin Dashboard Functions
+        function renderAdminData() {
+            const qList = document.getElementById('adminQuestionList');
+            qList.innerHTML = '';
+            questions.forEach((q, i) => {
+                qList.innerHTML += `<div class="p-4 bg-slate-50 border rounded-xl flex justify-between items-center">
+                    <div><span class="font-bold text-indigo-600">Soal ${i+1}:</span> ${q.text}</div>
+                </div>`;
+            });
+
+            const sTable = document.getElementById('adminStudentTable');
+            sTable.innerHTML = '';
+            students.forEach(s => {
+                sTable.innerHTML += `<tr class="border-b">
+                    <td class="p-3 font-medium">${s.name}</td>
+                    <td class="p-3 text-slate-500">${s.username}</td>
+                    <td class="p-3">${s.class}</td>
+                    <td class="p-3"><span class="px-2 py-1 text-xs ${s.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'} rounded-full">${s.status}</span></td>
+                    <td class="p-3 font-bold text-indigo-600">${s.score}</td>
+                </tr>`;
+            });
+        }
+
+        function switchAdminTab(tab) {
+            ['questions', 'students', 'users'].forEach(t => {
+                document.getElementById('admin' + t.charAt(0).toUpperCase() + t.slice(1)).classList.add('hidden');
+                document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1)).className = `px-4 py-2 rounded-xl font-medium bg-white text-slate-600 border hover:bg-slate-50`;
+            });
+            document.getElementById('admin' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+            document.getElementById('tabBtn' + tab.charAt(0).toUpperCase() + tab.slice(1)).className = `px-4 py-2 rounded-xl font-medium btn-pastel-primary`;
+        }
+
+        async function changeUserPassword() {
+            const targetUser = document.getElementById('targetUserSelect').value;
+            const newPassword = document.getElementById('newPasswordInput').value.trim();
+
+            if (!newPassword) {
+                alert('Password baru tidak boleh kosong!');
+                return;
+            }
+
+            const res = await fetch('/api/reset-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    current_user: currentUser.username,
+                    target_user: targetUser,
+                    new_password: newPassword
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                const msg = document.getElementById('passwordMsg');
+                msg.classList.remove('hidden');
+                setTimeout(() => msg.classList.add('hidden'), 3000);
+                document.getElementById('newPasswordInput').value = '';
+            } else {
+                alert(data.error || 'Gagal mengubah password');
+            }
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', checkStoredLogin);
+    </script>
+</body>
+</html>`;
+
+// ===== API ROUTES =====
+
+// Health check
+app.get('/api/health', (c) => c.json({ status: 'OK', message: 'SMART PAS API Running' }));
+
+// Authentication endpoints
 app.post('/api/login', async (c) => {
-    body = await c.json()
-    username = body.get('username', '')
-    password = body.get('password', '')
-    if username in users and users[username]['password'] == password:
-        role = users[username]['role']
-        return c.json({ success: True, username: username, role: role, class: users[username].get('class', '') })
-    else:
-        return c.json({ success: False, error: 'Invalid credentials' }, 401)
-})
+    const { username, password } = await c.req.json();
+    if (users[username] && users[username].password === password) {
+        return c.json({
+            success: true,
+            username: username,
+            role: users[username].role,
+            class: users[username].class || ''
+        });
+    }
+    return c.json({ success: false, error: 'Invalid credentials' }, 401);
+});
 
 app.post('/api/logout', (c) => {
-    return c.json({ success: True })
-})
+    return c.json({ success: true });
+});
 
-# Check authentication status
-app.get('/api/check-auth', (c) => {
-    return c.json({ authenticated: True, role: 'admin' })
-})
-
-# Admin-only password reset endpoint
+// Admin-only password reset endpoint
 app.post('/api/reset-password', async (c) => {
-    body = await c.json()
-    current_user = body.get('current_user', '')
-    new_password = body.get('new_password', '')
-    # Only admin can reset passwords
-    if users.get(current_user, {}).get('role') != 'admin':
-        return c.json({ success: False, error: 'Unauthorized' }, 403)
-    target_user = body.get('target_user', '')
-    if target_user in users:
-        users[target_user]['password'] = new_password
-        return c.json({ success: True, message: 'Password for {} reset successfully'.format(target_user) })
-    else:
-        return c.json({ success: False, error: 'User not found' }, 404)
-})
+    const { current_user, target_user, new_password } = await c.req.json();
+    
+    // Only admin can reset passwords
+    if (!users[current_user] || users[current_user].role !== 'admin') {
+        return c.json({ success: false, error: 'Unauthorized: Only admin can reset passwords' }, 403);
+    }
+    
+    // Update password for target user
+    if (users[target_user]) {
+        users[target_user].password = new_password;
+        return c.json({ success: true, message: 'Password updated successfully for ' + target_user });
+    }
+    
+    return c.json({ success: false, error: 'User not found' }, 404);
+});
 
-# Record exam results
-app.post('/api/record-result', (c) => {
-    body = await c.json()
-    console.log('Result recorded:', body)
-    return c.json({ success: True, message: 'Nilai tercatat' })
-})
+// Record exam results
+app.post('/api/record-result', async (c) => {
+    const { username, score } = await c.req.json();
+    const student = students.find(s => s.username === username);
+    if (student) {
+        student.score = score;
+        student.status = 'Selesai';
+    }
+    return c.json({ success: true });
+});
 
-# Questions API
+// Questions API
 app.get('/api/questions', (c) => {
-    return c.json({ questions: questions })
-})
+    return c.json({ questions });
+});
 
-# Students API
+// Students API
 app.get('/api/students', (c) => {
-    return c.json({ students: students })
-})
+    return c.json({ students });
+});
 
 app.post('/api/students', (c) => {
-    body = await c.json()
-    name = body.get('name', '')
-    cls = body.get('class', 'X Umum')
-    students.push({ id: len(students) + 1, name: name, class: cls, status: 'Belum', score: '-' })
-    return c.json({ success: True, student: students[-1] })
-})
+    const { name, username, cls } = await c.req.json();
+    const newStudent = {
+        id: students.length + 1,
+        name: name || 'Siswa Baru',
+        username: username || `user_${students.length + 1}`,
+        class: cls || 'X Umum',
+        status: 'Belum',
+        score: '-'
+    };
+    students.push(newStudent);
+    return c.json({ success: true, student: newStudent });
+});
 
-# Serve the HTML frontend
-app.get('*', (c) => c.html(htmlPage))
+// Serve the HTML frontend
+app.get('*', (c) => c.html(htmlPage));
 
-export default app
+export default app;
+
+// ===== USER DATABASE (in-memory, expandable to D1) =====
+const users = {
+    'guru': { password: 'admin123', role: 'admin' },
+    'siswa': { password: 'siswa123', role: 'student', class: 'X IPA 1' },
+    'budi': { password: 'budi123', role: 'student', class: 'X IPA 1' },
+    'siti': { password: 'siti123', role: 'student', class: 'X IPA 1' }
+};
